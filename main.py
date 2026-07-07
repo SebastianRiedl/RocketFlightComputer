@@ -1,16 +1,5 @@
-# main.py  (SENDER OHNE BMP280)  -  MPU6050 + microSD + LoRa SX1262
-# --------------------------------------------------------------------
+
 # Testversion ohne BMP280. Sendet/loggt nur:  pitch,roll,yaw
-#
-# Busaufteilung:
-#   I2C0  -> MPU6050    : SDA=GP0, SCL=GP1   (100 kHz = stabil)
-#   SPI1  -> LoRa SX1262: GP2,3,10,11,12,15,20 (Aufsteckplatine)
-#   SPI0  -> microSD    : SCK=GP18, MOSI=GP19, MISO=GP16, CS=GP17
-#
-# Benoetigte Bibliotheken auf dem Pico:
-#   sx1262.py, sx126x.py, _sx126x.py   (micropySX126X)
-#   sdcard.py                          (micropython-lib)
-# --------------------------------------------------------------------
 from machine import Pin, I2C, SPI
 import os
 import time
@@ -150,7 +139,6 @@ while True:
     roll  = ALPHA * (roll  + gx * dt) + (1.0 - ALPHA) * acc_roll
     yaw  += gz * dt
 
-    # zur Kontrolle auch lokal ueber USB
     print("{:.2f},{:.2f},{:.2f}".format(pitch, roll, yaw))
 
     # SD: volle Aufloesung (50 Hz)
