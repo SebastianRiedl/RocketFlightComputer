@@ -1,23 +1,3 @@
-# main.py  (LoRa-Sender + microSD-Logger, Waveshare Pico-LoRa-SX1262)
-# --------------------------------------------------------------------
-# Raspberry Pi Pico + MPU6050 + BMP280 + SX1262 (LoRa) + microSD
-#
-# - 50 Hz: Lage + BMP280 -> auf microSD-Karte schreiben (volle Aufloesung)
-# - alle LORA_INTERVAL_S: kompaktes Paket per LoRa zum Empfaenger
-#
-# Busaufteilung (damit sich nichts in die Quere kommt):
-#   I2C0  -> Sensoren   : SDA=GP0, SCL=GP1
-#   SPI1  -> LoRa SX1262: (fest durch die Aufsteckplatine) GP2,3,10,11,12,15,20
-#   SPI0  -> microSD    : SCK=GP18, MOSI=GP19, MISO=GP16, CS=GP17
-#
-# microSD-Modul verkabeln (SPI0):
-#   VCC -> 3V3,  GND -> GND,  CLK/SCK -> GP18,
-#   MOSI/DI -> GP19,  MISO/DO -> GP16,  CS -> GP17
-#
-# Benoetigte Bibliotheken auf dem Pico:
-#   sx1262.py, sx126x.py, _sx126x.py   (micropySX126X, ehong-tl)
-#   sdcard.py                          (micropython-lib SD-Treiber)
-# --------------------------------------------------------------------
 from machine import Pin, I2C, SPI
 import os
 import time
@@ -40,7 +20,7 @@ ALPHA    = 0.98
 SEND_HZ  = 50
 SEA_LEVEL_HPA = 1013.25
 
-# ---- LoRa-Konfiguration (EU868) -------------------------------------
+# ---- LoRa-Konfiguration -------------------------------------
 LORA_FREQ       = 868.0
 LORA_BW         = 125.0
 LORA_SF         = 7
@@ -147,22 +127,20 @@ def read_bmp(cal):
 
 # ---- microSD initialisieren ----------------------------------------
 def init_sd():
-    # eigener SPI-Bus 0 (unabhaengig vom LoRa-SPI-Bus 1)
-    spi = SPI(0, baudrate=1_000_000,
+   spi = SPI(0, baudrate=1_000_000,
               sck=Pin(SD_SCK), mosi=Pin(SD_MOSI), miso=Pin(SD_MISO))
     sd = sdcard.SDCard(spi, Pin(SD_CS))
     os.mount(sd, "/sd")
 
 def next_logfile():
-    # naechsten freien Dateinamen finden -> nichts ueberschreiben
     n = 0
     while True:
         name = "/sd/log_{}.csv".format(n)
         try:
-            os.stat(name)      # existiert schon -> weiterzaehlen
+            os.stat(name)      
             n += 1
         except OSError:
-            return name        # frei
+            return name       
 
 # ---- LoRa (SX1262) initialisieren ----------------------------------
 def init_lora():
@@ -179,7 +157,6 @@ bias_x, bias_y, bias_z = calibrate_gyro()
 bmp_cal = bmp_read_cal()
 sx = init_lora()
 
-# SD-Karte vorbereiten (faellt sie aus, laeuft LoRa trotzdem weiter)
 sd_ok = False
 logf = None
 try:
@@ -223,9 +200,8 @@ while True:
             logf.write("{:.2f},{:.2f},{:.2f},{:.2f},{:.1f},{:.1f}\n".format(
                 pitch, roll, yaw, temp_c, press_hpa, alt_m))
         except OSError:
-            sd_ok = False      # Karte gezogen / Fehler -> nicht crashen
+            sd_ok = False      
 
-    # Daten regelmaessig wirklich auf die Karte schreiben (sichern)
     if sd_ok and time.ticks_diff(time.ticks_ms(), last_flush) >= 1000:
         last_flush = time.ticks_ms()
         try:
